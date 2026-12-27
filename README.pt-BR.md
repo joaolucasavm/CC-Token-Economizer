@@ -4,10 +4,10 @@
 
 **Faça a cota do Claude Code durar mais, sem pedir um trabalho pior.**
 
-[![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-4a4668)](LICENSE)
-![Plataforma: Windows](https://img.shields.io/badge/plataforma-Windows-4a4668)
-![PowerShell 5.1](https://img.shields.io/badge/PowerShell-5.1-4a4668)
-[![Feito com IA](https://img.shields.io/badge/feito%20com%20IA-sim-d9a441)](#sobre-o-projeto)
+[![Licença: MIT](docs/images/badges/license-pt.svg)](LICENSE)
+![Plataforma: Windows](docs/images/badges/platform-pt.svg)
+![PowerShell 5.1](docs/images/badges/powershell.svg)
+[![Feito com IA](docs/images/badges/ai-assisted-pt.svg)](#sobre-o-projeto)
 
 [English](README.md) | Português
 

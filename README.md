@@ -4,11 +4,11 @@
 
 **Make your Claude Code quota last longer, without asking for worse work.**
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-4a4668)](LICENSE)
-![Platform: Windows](https://img.shields.io/badge/platform-Windows-4a4668)
-![PowerShell 5.1](https://img.shields.io/badge/PowerShell-5.1-4a4668)
-![Kit language: Portuguese](https://img.shields.io/badge/kit%20language-Portuguese-4a4668)
-[![AI-assisted](https://img.shields.io/badge/AI--assisted-yes-d9a441)](#ai-assisted)
+[![License: MIT](docs/images/badges/license.svg)](LICENSE)
+![Platform: Windows](docs/images/badges/platform.svg)
+![PowerShell 5.1](docs/images/badges/powershell.svg)
+![Kit language: Portuguese](docs/images/badges/kit-language.svg)
+[![AI-assisted](docs/images/badges/ai-assisted.svg)](#ai-assisted)
 
 English | [Português](README.pt-BR.md)
 
