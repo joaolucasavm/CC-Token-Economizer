@@ -1,0 +1,10 @@
+{
+  "reservaPorDia": 14,
+  "avaliarClear": 200000,
+  "avisoConversa": 300000,
+  "passagemACada": 100000,
+  "conversaFria": 50000,
+  "maximoOrdem": 6000,
+  "testeLimite": 120,
+  "testeVezes": 3
+}
