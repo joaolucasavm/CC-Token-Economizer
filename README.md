@@ -10,7 +10,7 @@
 
 **Não serve** para Mac ou Linux. A economia ainda **não foi medida**.
 
-[Instalar](#instalar) · [O que muda no seu computador](#o-que-muda-no-seu-computador) · [Remover](#remover) · [Sobre o projeto](#sobre-o-projeto)
+[Diferenciais](#diferenciais) · [Instalar](#instalar) · [O que muda no seu computador](#o-que-muda-no-seu-computador) · [Remover](#remover) · [Sobre o projeto](#sobre-o-projeto)
 
 ## O que você ganha
 
@@ -33,6 +33,44 @@
 | `eco-verificador` | rodar testes e verificações | Sonnet |
 | `eco-revisor` | revisar uma entrega importante | Sonnet |
 | `eco-especialista` | problema difícil e isolado | Opus, só com a sua aprovação |
+
+## Diferenciais
+
+Economizar, aqui, não é pedir respostas piores. É gastar menos com contexto repetido e exigir mais de cada chamada.
+
+### 1. Pedidos ambiciosos para os agentes
+
+O kit orienta o Claude a dar aos agentes uma meta quase impossível, e três deles já trazem essa cobrança nas próprias instruções:
+
+| Agente | O que as instruções exigem |
+|---|---|
+| `eco-especialista` | "uma solução 100 vezes melhor e mais difícil de quebrar que a atual" |
+| `eco-revisor` | "Parta de que existe um defeito escondido e tente derrubar a entrega de todo jeito" |
+| `eco-verificador` | "Desconfie do que parece certo e procure a falha de todo jeito" |
+
+A ambição vem com freio: vale para a **qualidade**, nunca para aumentar o escopo. O revisor não pode inventar problema, e o trabalho tem de voltar pronto, testado e com prova.
+
+### 2. Contexto em vez de passo a passo
+
+O agente recebe o que está errado, o que já se sabe, os caminhos, os limites e as suas decisões. O caminho da solução fica livre, para ele poder achar um melhor. A conversa inteira nunca vai junto: a orientação é usar até 10 linhas, e um pedido comprido demais é devolvido uma vez para ser encurtado.
+
+### 3. Memória curta que não engessa
+
+O `PASSAGEM.md` guarda objetivo, fatos, decisões e o que já falhou, em até 30 linhas. É contexto, não ordem: sugestão vai marcada como sugestão, e, se o arquivo e o código discordarem, vale o código.
+
+### 4. `/clear` só quando compensa
+
+Limpar a conversa cedo demais também custa, porque a sessão nova relê tudo. Por isso, no meio de uma tarefa longa, o Claude só recomenda `/clear` se uma parte fechou, as anotações bastam e a próxima parte usa pouco do que já foi lido.
+
+### 5. Quem trava avisa, em vez de insistir
+
+Depois de 2 tentativas sem sucesso, o agente para e devolve `BLOQUEADO`, com o que tentou, o erro e o que falta. O Claude responde uma vez e, se falhar de novo, chama você. Erro que custou caro vira uma linha no `CLAUDE.md` do projeto, para não se repetir.
+
+### 6. O essencial não depende só da boa vontade do modelo
+
+Instrução pode ser esquecida. Por isso, scripts cuidam de entregar as anotações na sessão nova, cobrar a atualização delas, pedir a sua aprovação para agente forte e rodar o teste cadastrado antes de encerrar.
+
+Quer ver os textos? Os pedidos estão em [`arquivos/agents`](arquivos/agents) e as regras em [`arquivos/bloco-claude-md.md`](arquivos/bloco-claude-md.md).
 
 ## Instalar
 
@@ -118,7 +156,7 @@ O comando nunca é lido de dentro do projeto, para que um projeto baixado da int
 ## Limites
 
 - As regras são instruções para o Claude: ele pode deixar de seguir alguma.
-- Quanto se economiza depende do seu uso, e ainda não há medição publicada.
+- Quanto se economiza depende do seu uso, e ainda não há medição publicada. O efeito dos pedidos ambiciosos na qualidade também não foi medido.
 - O uso de 5 horas e da semana só aparece quando o Claude Code informa, o que depende do plano.
 - Ao abrir a sessão, o `PASSAGEM.md` só é entregue se foi alterado nos últimos 14 dias, e só os primeiros 3.000 caracteres.
 - O kit lê o histórico local do Claude Code. Uma atualização do programa pode mudar o formato e exigir ajuste.
