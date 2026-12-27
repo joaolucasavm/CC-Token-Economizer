@@ -1,189 +1,209 @@
+<div align="center">
+
 # CC-Token-Economizer
 
-**Faça a cota do Claude Code durar mais.** Este kit ataca três desperdícios: conversa longa demais, explicar tudo de novo a cada sessão e usar modelo caro em tarefa simples. A meta é gastar menos sem cortar leitura nem verificação.
+**Make your Claude Code quota last longer, without asking for worse work.**
 
-**Serve para você se:**
+[![License: MIT](https://img.shields.io/badge/license-MIT-4a4668)](LICENSE)
+![Platform: Windows](https://img.shields.io/badge/platform-Windows-4a4668)
+![PowerShell 5.1](https://img.shields.io/badge/PowerShell-5.1-4a4668)
+![Kit language: Portuguese](https://img.shields.io/badge/kit%20language-Portuguese-4a4668)
+[![AI-assisted](https://img.shields.io/badge/AI--assisted-yes-d9a441)](#ai-assisted)
 
-- usa o Claude Code no **Windows**;
-- quer as regras e os avisos **em português**;
-- aceita que as regras valham para **todos os seus projetos**.
+English | [Português](README.pt-BR.md)
 
-**Não serve** para Mac ou Linux. A economia ainda **não foi medida**.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
+  <img src="docs/images/hero-light.png" alt="Four states of the status bar: on pace, spending too fast, conversation too long, and task finished" width="900">
+</picture>
 
-[Diferenciais](#diferenciais) · [Instalar](#instalar) · [O que muda no seu computador](#o-que-muda-no-seu-computador) · [Remover](#remover) · [Sobre o projeto](#sobre-o-projeto)
+<sub>Real output of the status bar script, with sample numbers. The kit speaks Portuguese.</sub>
 
-## O que você ganha
+</div>
 
-- **Recomeçar sem explicar tudo de novo.** O Claude anota o andamento em um arquivo curto, o `PASSAGEM.md`, na pasta do projeto. Você digita `/clear` (limpa a conversa), escreve "continue" e ele segue a partir das anotações.
-- **Saber quando limpar a conversa.** Quando ela cresce demais, o Claude avalia se vale usar `/clear` ou `/compact` (resume a conversa).
-- **Ver o consumo na tela.** Uma barra embaixo mostra o modelo, o tamanho da conversa e, se o seu plano informar, o uso das últimas 5 horas e da semana. Exemplos:
+## About
 
-  ![Quatro exemplos da barra: no ritmo, gastando rápido demais, conversa grande demais e tarefa pronta](imagens/barra.png)
+Claude Code quota tends to leak in three places: conversations that grow too long, context explained again in every session, and expensive models doing simple work.
 
-  *Textos gerados pelo script do kit, com números de exemplo.*
+CC-Token-Economizer is a set of rules, agents and hooks for Claude Code on Windows that goes after those three. It keeps a short handoff note for each project, tells you when clearing the conversation is worth it, sends simple tasks to cheaper models, and asks before using an expensive one.
 
-  "Folga" é quanto sobra da semana depois de guardar uma parte para cada dia que falta. Se passar do ritmo, aparece `ACIMA do ritmo`.
-- **Gastar o modelo caro só quando você deixar.** Tarefas simples vão para agentes (ajudantes do Claude) em modelos mais baratos. Antes de criar um agente forte, o Claude Code pede a sua confirmação.
-- **Não dar por pronto o que falha no teste.** Se o projeto tiver um teste cadastrado e algo mudar, o teste roda antes de o Claude encerrar. Se falhar, ele tenta corrigir até 3 vezes e, sem sucesso, avisa `NÃO ESTÁ PRONTO`.
-- **Saber quanto cada agente gastou.** Os tokens (a unidade de consumo) de cada um ficam em `agentes.csv`, que abre no Excel.
+> [!NOTE]
+> The rules, agents and messages are written in **Brazilian Portuguese**. The savings have **not been measured yet**, so there is no percentage to promise.
 
-| Agente | Para quê | Modelo |
+## Contents
+
+- [Why it is different](#why-it-is-different)
+- [Features](#features)
+- [Getting started](#getting-started)
+- [How it works](#how-it-works)
+- [What changes on your computer](#what-changes-on-your-computer)
+- [Configuration](#configuration)
+- [Uninstalling](#uninstalling)
+- [Good to know](#good-to-know)
+- [Tests](#tests)
+- [AI-assisted](#ai-assisted)
+- [License](#license)
+
+## Why it is different
+
+Saving tokens here does not mean shorter thinking. It means repeating less context and demanding more from each call.
+
+- **Ambitious prompts.** Agents get a nearly impossible goal. The specialist must aim for "a solution 100 times better and harder to break than the current one". The reviewer must "assume there is a hidden defect" and try to bring the work down. The ambition applies to quality, never to scope.
+- **Context, not step-by-step orders.** An agent receives what is wrong, what is already known, the paths, the limits and your decisions. How to solve it is left open, so it can find a better way. The full conversation is never sent along.
+- **A memory that informs without commanding.** The handoff note holds goals, facts, decisions and what already failed, in 30 lines at most. Suggestions are labeled as suggestions, and if the note and the code disagree, the code wins.
+- **`/clear` only when it pays off.** Clearing too early costs tokens too, because the new session reads everything again. In the middle of a long task, Claude recommends it only when a part is finished, the note is enough, and the next part needs little of what was already read.
+- **Stuck agents say so.** After two failed attempts at the same problem, an agent stops and returns `BLOQUEADO` (blocked), with what it tried, the error and what it needs.
+- **Scripts back up the instructions.** A model can forget a rule. Hooks deliver the note, ask for updates, request your approval and run your tests.
+
+The prompts are open to read in [`arquivos/agents`](arquivos/agents), and the rules in [`arquivos/bloco-claude-md.md`](arquivos/bloco-claude-md.md). Quotes above are translated from Portuguese.
+
+## Features
+
+- **Handoff between sessions.** Claude keeps `PASSAGEM.md` in the project root. Type `/clear`, then "continue", and the new session picks up from the note.
+- **Status bar.** Shows the model, conversation size, 5-hour usage, weekly usage, and whether you are spending faster than the week allows.
+- **Agents by price.** Four agents, each with a job and a model:
+
+  | Agent | Job | Model |
+  |---|---|---|
+  | `eco-batedor` | Find things in the code | Haiku |
+  | `eco-verificador` | Run tests, builds and linters | Sonnet |
+  | `eco-revisor` | Review an important delivery | Sonnet |
+  | `eco-especialista` | Solve a hard, isolated problem | Opus, only with your approval |
+
+- **Test gate.** Register a test command for a project and Claude cannot quietly finish while it fails. After 3 attempts to fix it, the turn ends with a clear "not ready" warning.
+- **Usage log.** The tokens spent by each agent go to `agentes.csv`, which opens in Excel.
+
+## Getting started
+
+### Requirements
+
+- Windows, with the PowerShell 5.1 it already includes
+- [Claude Code](https://code.claude.com/docs) 2.1.261 or later
+- Git is optional
+
+### Install
+
+1. Click **Code**, then **Download ZIP**, and extract the whole folder.
+2. Double-click `INSTALAR.cmd`.
+3. Close and reopen Claude Code.
+
+Or from a terminal:
+
+```powershell
+git clone https://github.com/joaolucasavm/CC-Token-Economizer
+cd CC-Token-Economizer
+.\INSTALAR.cmd
+```
+
+To update, get the new version and run `INSTALAR.cmd` again. Your changes to `config.json` and `settings.json` are kept.
+
+If your model has a 200K context window, also change the [two warning thresholds](#configuration).
+
+## How it works
+
+```mermaid
+flowchart TD
+    A["New session<br/>a hook delivers the handoff note"] --> B["Work"]
+    B -->|"needs an agent"| C{"Expensive model?"}
+    C -->|"no"| B
+    C -->|"yes"| D["You approve or refuse"]
+    D --> B
+    B -->|"Claude is about to stop"| E["Stop hooks<br/>project test, note and conversation size"]
+    E -->|"test fails, up to 3 times"| B
+    E -->|"note is out of date"| G["Claude updates the note"]
+    E -->|"all good"| H["Turn ends"]
+    G --> H
+    H -->|"task finished: /clear"| A
+```
+
+```
+instalar.ps1              install, update and uninstall
+arquivos/                 what gets installed
+  bloco-claude-md.md      the rules added to your global CLAUDE.md
+  agents/                 the four agents
+  skills/passagem/        how the handoff note is written
+  *.ps1                   hooks, status bar and shared functions
+testes/testar-kit.ps1     tests for the installer and the hooks
+```
+
+## What changes on your computer
+
+Everything goes into your Claude Code folder, `C:\Users\<you>\.claude`, or the one set in `CLAUDE_CONFIG_DIR`. It applies to **all your projects**, and the installer makes a backup first.
+
+| Where | Change |
+|---|---|
+| `CLAUDE.md` | Adds one block, between `economia:inicio` and `economia:fim` markers |
+| `settings.json` | Adds the hooks and **replaces your status bar** |
+| `settings.json` | Blocks the built-in `Explore` and `fork` agents |
+| `settings.json` | Uses Sonnet for agents with no model of their own, and stops agents from creating other agents |
+| `settings.json` | Sends command output above 10,000 characters to a file |
+| `agents`, `skills`, `economia` | Adds the four agents, the `passagem` skill and the scripts |
+
+Claude also behaves differently: shorter answers, a request to `/clear` between tasks, and agents used on its own initiative. In your projects it may create `PASSAGEM.md` and `tarefas.json`, and record costly mistakes in the project's `CLAUDE.md`. In Git projects, `PASSAGEM.md` is kept out of commits unless it is already tracked.
+
+The kit's scripts run locally and send no data anywhere.
+
+## Configuration
+
+Edit `.claude\economia\config.json`:
+
+| Option | Default | Meaning |
 |---|---|---|
-| `eco-batedor` | achar coisas no código | Haiku |
-| `eco-verificador` | rodar testes e verificações | Sonnet |
-| `eco-revisor` | revisar uma entrega importante | Sonnet |
-| `eco-especialista` | problema difícil e isolado | Opus, só com a sua aprovação |
+| `reservaPorDia` | 14 | Percentage of the week kept for each day until the reset |
+| `avaliarClear` | 200000 | Tokens before Claude starts considering `/clear` |
+| `avisoConversa` | 300000 | Tokens before the "time to wrap up" warning |
+| `passagemACada` | 100000 | Tokens without a note update before Claude is reminded |
+| `conversaFria` | 50000 | Minimum size for the expired cache warning |
+| `maximoOrdem` | 6000 | Characters in an agent prompt before it is sent back once |
+| `testeLimite` | 120 | Seconds a test may take, up to 130 |
+| `testeVezes` | 3 | Attempts to fix a failing test |
 
-## Diferenciais
-
-Economizar, aqui, não é pedir respostas piores. É gastar menos com contexto repetido e exigir mais de cada chamada.
-
-### 1. Pedidos ambiciosos para os agentes
-
-O kit orienta o Claude a dar aos agentes uma meta quase impossível, e três deles já trazem essa cobrança nas próprias instruções:
-
-| Agente | O que as instruções exigem |
-|---|---|
-| `eco-especialista` | "uma solução 100 vezes melhor e mais difícil de quebrar que a atual" |
-| `eco-revisor` | "Parta de que existe um defeito escondido e tente derrubar a entrega de todo jeito" |
-| `eco-verificador` | "Desconfie do que parece certo e procure a falha de todo jeito" |
-
-A ambição vem com freio: vale para a **qualidade**, nunca para aumentar o escopo. O revisor não pode inventar problema, e o trabalho tem de voltar pronto, testado e com prova.
-
-### 2. Contexto em vez de passo a passo
-
-O agente recebe o que está errado, o que já se sabe, os caminhos, os limites e as suas decisões. O caminho da solução fica livre, para ele poder achar um melhor. A conversa inteira nunca vai junto: a orientação é usar até 10 linhas, e um pedido comprido demais é devolvido uma vez para ser encurtado.
-
-### 3. Memória curta que não engessa
-
-O `PASSAGEM.md` guarda objetivo, fatos, decisões e o que já falhou, em até 30 linhas. É contexto, não ordem: sugestão vai marcada como sugestão, e, se o arquivo e o código discordarem, vale o código.
-
-### 4. `/clear` só quando compensa
-
-Limpar a conversa cedo demais também custa, porque a sessão nova relê tudo. Por isso, no meio de uma tarefa longa, o Claude só recomenda `/clear` se uma parte fechou, as anotações bastam e a próxima parte usa pouco do que já foi lido.
-
-### 5. Quem trava avisa, em vez de insistir
-
-Depois de 2 tentativas sem sucesso, o agente para e devolve `BLOQUEADO`, com o que tentou, o erro e o que falta. O Claude responde uma vez e, se falhar de novo, chama você. Erro que custou caro vira uma linha no `CLAUDE.md` do projeto, para não se repetir.
-
-### 6. O essencial não depende só da boa vontade do modelo
-
-Instrução pode ser esquecida. Por isso, scripts cuidam de entregar as anotações na sessão nova, cobrar a atualização delas, pedir a sua aprovação para agente forte e rodar o teste cadastrado antes de encerrar.
-
-Quer ver os textos? Os pedidos estão em [`arquivos/agents`](arquivos/agents) e as regras em [`arquivos/bloco-claude-md.md`](arquivos/bloco-claude-md.md).
-
-## Instalar
-
-Você precisa do Windows e do Claude Code já instalado e atualizado (versão 2.1.261 ou mais nova). O Git é opcional.
-
-1. Nesta página, clique em **Code** e depois em **Download ZIP**.
-2. **Extraia a pasta inteira** (botão direito no arquivo, "Extrair tudo").
-3. Dê dois cliques em `INSTALAR.cmd`. Uma janela mostra o resultado e onde ficou o backup.
-
-   ![Mensagem do instalador: kit instalado e o caminho do backup](imagens/instalar.png)
-
-4. Feche e abra o Claude Code.
-
-Não há mais nada para configurar, a não ser que o seu modelo tenha [200 mil tokens de contexto](#se-o-seu-contexto-é-de-200-mil).
-
-Para atualizar, baixe a versão nova e rode o `INSTALAR.cmd` de novo. Os seus ajustes no `config.json` e no `settings.json` são mantidos.
-
-## O que muda no seu computador
-
-Tudo fica na pasta de configuração do Claude Code, `C:\Users\<seu usuário>\.claude` (ou a indicada em `CLAUDE_CONFIG_DIR`). Antes de mexer, o instalador faz backup do que já existia.
-
-| Onde | O que muda |
-|---|---|
-| `CLAUDE.md` (suas instruções gerais) | ganha um bloco entre `<!-- economia:inicio -->` e `<!-- economia:fim -->`; o resto fica |
-| `settings.json` | liga os ganchos (scripts que o Claude Code roda sozinho) e **troca a sua barra de status** |
-| `settings.json` | bloqueia os agentes `Explore` e `fork` |
-| `settings.json` | define Sonnet para agentes sem modelo próprio e impede que um agente crie outro |
-| `settings.json` | saída de comando com mais de 10 mil caracteres vai para um arquivo |
-| `agents`, `skills`, `economia` | recebem os 4 agentes, a skill `passagem` e os scripts do kit |
-
-**O jeito de o Claude trabalhar também muda.** Pelas regras do bloco, ele responde mais curto, pede `/clear` entre uma tarefa e outra, usa os agentes por conta própria e pode sugerir `/effort high` (mais raciocínio) em tarefa complexa.
-
-**Nas pastas dos seus projetos** ele pode criar `PASSAGEM.md`, `tarefas.json` (lista de partes de um trabalho grande) e anotar erros no `CLAUDE.md` do projeto. Quando o projeto usa Git, só o `PASSAGEM.md` é deixado fora dos commits, desde que ainda não esteja neles.
-
-Os scripts do kit rodam no seu computador e não enviam dados para fora.
-
-## Remover
-
-Dê dois cliques em `REMOVER.cmd`, na pasta que você baixou. Depois feche e abra o Claude Code.
-
-- O bloco do `CLAUDE.md`, os ganchos, os agentes e a skill do kit saem.
-- A barra de status e as configurações que o kit trocou voltam ao que eram. Se você já tinha um agente ou skill com o mesmo nome, ele volta.
-- O que você mudou depois no `settings.json` e no `CLAUDE.md`, fora do bloco, fica. Edições feitas dentro do bloco ou nos arquivos do kit não ficam.
-- Ficam na pasta `economia`: backups, `config.json`, `projetos.json` e o histórico dos agentes. Pode apagar se quiser.
-- Os arquivos criados nos seus projetos, como o `PASSAGEM.md`, continuam lá.
-
-## Ajustar
-
-### Se o seu contexto é de 200 mil
-
-Contexto é quanto o modelo consegue manter na conversa. Os avisos vêm ajustados para **1 milhão de tokens**. Com 200 mil, os dois avisos de conversa grande nunca aparecem. Abra `.claude\economia\config.json` no Bloco de Notas, troque estes dois valores e salve:
+The defaults assume a **1M context window**. With 200K, the two size warnings never appear, so use lower values:
 
 ```json
 "avaliarClear": 100000,
 "avisoConversa": 150000,
 ```
 
-### Todas as opções
-
-| Opção | Padrão | O que é |
-|---|---|---|
-| `reservaPorDia` | 14 | % da semana guardada para cada dia até a cota renovar; 14 divide a semana por igual |
-| `avaliarClear` | 200000 | tokens para o Claude começar a avaliar o `/clear` |
-| `avisoConversa` | 300000 | tokens para avisar que é hora de finalizar |
-| `passagemACada` | 100000 | tokens sem atualizar o `PASSAGEM.md` até o Claude ser cobrado |
-| `conversaFria` | 50000 | tamanho mínimo para a barra avisar que a conversa esfriou (o cache venceu) |
-| `maximoOrdem` | 6000 | caracteres de um pedido a um agente antes de ser devolvido uma vez |
-| `testeLimite` | 120 | segundos que o teste pode levar (máximo de 130) |
-| `testeVezes` | 3 | tentativas de correção de um teste que falha |
-
-### Cadastrar o teste de um projeto
-
-Em um projeto com Git ou `CLAUDE.md`, o Claude sugere um comando e só cadastra com a sua aprovação. Se preferir fazer à mão, crie `.claude\economia\projetos.json`:
+To register a project test, accept the command Claude suggests or create `.claude\economia\projetos.json`:
 
 ```json
 {
-  "C:/projetos/meu-site": "npm test"
+  "C:/projects/my-site": "npm test"
 }
 ```
 
-O comando nunca é lido de dentro do projeto, para que um projeto baixado da internet não execute nada sozinho.
+The command is never read from the repository, so a downloaded project cannot use this to run something by itself.
 
-## Limites
+## Uninstalling
 
-- As regras são instruções para o Claude: ele pode deixar de seguir alguma.
-- Quanto se economiza depende do seu uso, e ainda não há medição publicada. O efeito dos pedidos ambiciosos na qualidade também não foi medido.
-- O uso de 5 horas e da semana só aparece quando o Claude Code informa, o que depende do plano.
-- Ao abrir a sessão, o `PASSAGEM.md` só é entregue se foi alterado nos últimos 14 dias, e só os primeiros 3.000 caracteres.
-- O kit lê o histórico local do Claude Code. Uma atualização do programa pode mudar o formato e exigir ajuste.
+Double-click `REMOVER.cmd`, then close and reopen Claude Code.
 
-## Sobre o projeto
+Your previous status bar and settings come back, along with any agent or skill of yours that had the same name. Settings you changed after installing are kept, but edits made inside the kit's own block or files are not. Backups, `config.json`, `projetos.json` and the usage log stay in the `economia` folder, and notes created in your projects stay where they are.
 
-Projeto de portfólio de João. Ele definiu o problema, as regras, as decisões e aprovou cada etapa; o código foi escrito com o Claude Code.
+## Good to know
 
-Feito em PowerShell, que já vem no Windows, para não exigir outra instalação. Algumas decisões do projeto:
+- **Not measured yet.** Neither the savings nor the effect of the ambitious prompts on quality has been measured.
+- **Rules are still instructions.** The hooks cover the essentials, but Claude can miss the rest.
+- **Usage numbers depend on your plan.** The 5-hour and weekly figures appear only when Claude Code provides them.
+- **Notes expire.** A new session receives `PASSAGEM.md` only if it changed in the last 14 days, and only its first 3,000 characters.
+- **It reads Claude Code's local history.** A Claude Code update can change that format and require a fix here.
+- **Tested on** Windows PowerShell 5.1, in temporary profiles. The hooks come from a private version in use with Claude Code 2.1.358, but this public package has not been tried on a second computer yet.
 
-- **Dá para voltar atrás:** backup antes de instalar e remoção que respeita o que você mudou nas configurações.
-- **Não mexe em configuração inválida:** com o `settings.json` quebrado ou um arquivo em codificação antiga, o instalador para sem alterar nada e explica o que fazer.
-- **Você decide o gasto maior:** agente forte pede confirmação.
-- **Testável sem risco:** os testes instalam e removem o kit em pastas temporárias, sem tocar no seu `.claude`.
-
-| Onde olhar | O que há |
-|---|---|
-| [`instalar.ps1`](instalar.ps1) | instalação e remoção |
-| [`arquivos/`](arquivos) | ganchos, barra de status, agentes e regras |
-| [`testes/testar-kit.ps1`](testes/testar-kit.ps1) | testes do instalador e dos ganchos |
-
-Para rodar os testes, na pasta do kit:
+## Tests
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File testes\testar-kit.ps1
 ```
 
-## Licença
+The 43 checks install, update and remove the kit in temporary folders, and never touch your `.claude`. They cover accented paths, broken settings, interrupted removal and each hook.
 
-[MIT](LICENSE). Projeto independente, sem vínculo com a Anthropic.
+## AI-assisted
+
+I did not build this alone. The problem, the rules and the product decisions are mine. The code, the tests and the documentation were written with Claude Code, under my direction. An AI agent also reviewed the installer, and the seven problems it found were fixed before publishing.
+
+## License
+
+[MIT](LICENSE). Made by [João Lucas](https://github.com/joaolucasavm).
+
+This project is not affiliated with or endorsed by Anthropic. Claude and Claude Code are named only to identify the tool it works with.
